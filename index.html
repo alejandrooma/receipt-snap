@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F1E9DC">
+  <title>Receipt Snap</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <style>
+    :root { --bg-top: #F4EDE2; --bg-bot: #E6DAC7; --ink: #3B342C; --soft: #8C8172; --surface: #F8F3EB; --surface-hi: #FFFDF9; --sunk: #ECE4D7;
+            --clay: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -3px 8px rgba(140,110,70,.08), 0 10px 22px -12px rgba(110,80,40,.38), 0 2px 4px rgba(110,80,40,.10); }
+    @media (prefers-color-scheme: dark) { :root { --bg-top: #2B261F; --bg-bot: #1E1A15; --ink: #F3ECE1; --soft: #B5A998; --surface: #37312A; --surface-hi: #423B33; --sunk: #2A251F;
+            --clay: inset 0 1.5px 0 rgba(255,255,255,.08), 0 12px 24px -12px rgba(0,0,0,.6); } }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body { background: radial-gradient(120% 70% at 30% 0%, var(--bg-top), var(--bg-bot)); color: var(--ink);
+           font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .35s; }
+    body.ready iframe { opacity: 1; }
+    .splash { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; transition: opacity .3s; padding: 24px; }
+    body.ready .splash { opacity: 0; pointer-events: none; }
+    .key { position: relative; width: 132px; height: 132px; margin: 0 auto 26px; }
+    .key::before { content: ""; position: absolute; inset: -4%; border-radius: 27%; background: rgb(255,190,92); filter: blur(16px); opacity: .75; animation: breathe 1.6s ease-in-out infinite; }
+    .key span { position: absolute; inset: 0; border-radius: 27%; background: linear-gradient(165deg, var(--surface-hi), var(--surface) 55%, var(--sunk));
+                box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -8px 14px rgba(140,110,70,.12); }
+    @keyframes breathe { 50% { opacity: .4; transform: scale(.97); } }
+    h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    p { color: var(--soft); margin-top: 6px; }
+    .fallback { display: none; margin-top: 18px; }
+    body.slow .fallback { display: block; }
+    .btn { display: inline-block; margin-top: 14px; padding: 13px 22px; border-radius: 99px; background: linear-gradient(160deg, #C4F1E0, #A3E4CC);
+           color: #1F5E48; font-weight: 700; text-decoration: none; box-shadow: var(--clay); }
+  </style>
+</head>
+<body>
+  <div class="splash">
+    <div>
+      <div class="key" aria-hidden="true"><span></span></div>
+      <h1 id="title">Opening Receipt Snap…</h1>
+      <p id="sub">Connecting to your Google account</p>
+      <div class="fallback">
+        <p>Taking longer than usual. If you’re not signed in to Google here, open it once in Chrome.</p>
+        <a class="btn" id="open">Open in Chrome</a>
+      </div>
+    </div>
+  </div>
+  <iframe id="app" title="Receipt Snap" allow="camera; clipboard-write; fullscreen"></iframe>
+  <script>
+    // The receipt app runs on Google Apps Script; this page only gives it a home-screen icon
+    // and an app window. The address is public, but the app itself only opens for you.
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbyH4wn8nuUYO2-ZF8fNZTCZgrvbOEO5iEYtegWfqDDA8DHgtvOYFu5uXzOGtveJJ9kV/exec';
+    var frame = document.getElementById('app');
+    document.getElementById('open').href = APP_URL;
+
+    window.addEventListener('message', function (e) {
+      var fromGoogle = /\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin);
+      if (fromGoogle && e.data && e.data.app === 'receipt-snap' && e.data.ready) {
+        document.body.classList.add('ready');
+        clearTimeout(slowTimer);
+      }
+    });
+    var slowTimer = setTimeout(function () { document.body.classList.add('slow'); }, 12000);
+    if (!navigator.onLine) {
+      document.getElementById('title').textContent = 'You’re offline';
+      document.getElementById('sub').textContent = 'Receipt Snap needs a connection to save photos.';
+    }
+    frame.src = APP_URL;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    }
+  </script>
+</body>
+</html>
